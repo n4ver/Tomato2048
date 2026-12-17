@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "sample": "node scripts/make-sample.mjs",
-    "seed": "node --experimental-strip-types scripts/seed-examples.mjs"
+    "seed": "node --experimental-strip-types scripts/seed-examples.mjs",
+    "eval": "node --experimental-strip-types --no-warnings scripts/eval-recognition.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

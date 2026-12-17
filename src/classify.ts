@@ -1,4 +1,4 @@
-import { distance, type Features } from './features';
+import { distance, type Features } from './features.ts';
 import type { Board, Rank } from './game';
 
 export interface Example {

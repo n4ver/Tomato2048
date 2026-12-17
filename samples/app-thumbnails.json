@@ -1,0 +1,8 @@
+{
+  "image": "app-thumbnails.png",
+  "note": "Board panel of the live app. Each thumbnail is the 65% cell crop drawn at 64 px, from a capture whose board box was about 6% short, so the icons sit higher in row 1 and lower in row 4. Cell 13 was misread as a seed pile.",
+  "size": 64,
+  "xs": [41, 153, 265, 377],
+  "ys": [202, 350, 481, 612],
+  "ranks": [9, 5, 1, 0, 8, 2, 0, 0, 3, 0, 0, 0, 1, 2, 0, 0]
+}
