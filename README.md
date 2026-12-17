@@ -67,7 +67,7 @@ The page stores examples in your browser, so a stage that you label once stays r
 The **Recommendation** panel shows these items:
 
 - The best direction, as an arrow and a name.
-- The score for each of the four directions. A blank score means that slide does not move any tile, so the game does not allow it.
+- The score for each of the four directions. **not possible** means that slide does not move any tile, so the game does not allow it.
 - The board after the recommended slide, before the next seed appears. Compare it to the game to check the advice.
 - The search depth and the time the search took.
 - The observed spawn counts. Each time a new seed pile or single seed appears, the page counts it. Use these counts to set **Single-seed spawn %**.
@@ -86,7 +86,7 @@ Open **Stages and rules** at the bottom of the page.
 | Clear examples | | Deletes all saved examples, so every cell starts as uncertain. |
 | Restore seeded examples | | Replaces your examples with the examples from the two bundled screenshots. |
 
-The default stage order comes from the icons in two screenshots. The game has not confirmed it. If a merge in the game gives a different stage than this list predicts, edit the list. Keep **Seed pile** and **Seed** first and second, because those are the two tiles that spawn.
+The default stage order comes from the icons in two screenshots. The game has not confirmed it. Examples are stored by rank, so after you reorder stages, click **Restore seeded examples** or relabel the cells. If a merge in the game gives a different stage than this list predicts, edit the list. Keep **Seed pile** and **Seed** first and second, because those are the two tiles that spawn.
 
 ## How the recommendation works
 
