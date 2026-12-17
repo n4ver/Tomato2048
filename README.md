@@ -80,17 +80,17 @@ Open **Stages and rules** at the bottom of the page.
 
 | Setting | Default | What it controls |
 | --- | --- | --- |
-| Stages, lowest first | Seed pile, Seed, Sprout, Seedling, Young plant, Bud, Flower, Green tomato, Ripe tomato | The stage order. Two tiles of one stage merge into the next stage in this list. |
+| Stages, lowest first | Seed pile, Seed, Sprout, Seedling, Young plant, Bud, Flower, Green tomato, Ripening tomato, Ripe tomato | The stage order. Two tiles of one stage merge into the next stage in this list. |
 | Single-seed spawn % | 10 | The chance that a new tile is a single seed instead of a seed pile. |
 | Two top-stage tiles merge | Off | Whether two tiles of the last stage merge. |
 | Clear examples | | Deletes all saved examples, so every cell starts as uncertain. |
 | Restore seeded examples | | Replaces your examples with the examples from the two bundled screenshots. |
 
-The default stage order comes from the icons in two screenshots. The game has not confirmed it. Examples, including the bundled ones, are stored by stage position. After you reorder stages, click **Clear examples** and label each stage again. If a merge in the game gives a different stage than this list predicts, edit the list. Keep **Seed pile** and **Seed** first and second, because those are the two tiles that spawn.
+The default stage order comes from the icons in two screenshots. The game has not confirmed it. Neither screenshot shows a **Ripening tomato**, so the page marks that stage as uncertain the first time it appears. Label it once. Examples, including the bundled ones, are stored by stage position. After you reorder stages, click **Clear examples** and label each stage again. If a merge in the game gives a different stage than this list predicts, edit the list. Keep **Seed pile** and **Seed** first and second, because those are the two tiles that spawn.
 
 ## How the recommendation works
 
-The page treats each stage as a rank from 1 to 9, and an empty cell as 0. A slide moves the tiles to one side. Two touching tiles of the same rank merge into the next rank. Each tile merges at most once per move.
+The page treats each stage as a rank from 1 to 10, and an empty cell as 0. A slide moves the tiles to one side. Two touching tiles of the same rank merge into the next rank. Each tile merges at most once per move.
 
 After each move, the game puts a new tile in a random empty cell. The page cannot know which cell or which tile, so a search that assumes one fixed future gives bad advice. Expectimax handles this. For each of your possible moves, it averages the result over every empty cell and both spawn types, weighted by their chances. Then it repeats this 3 or 4 moves ahead. It searches 4 moves ahead when every possible slide leaves 5 or fewer empty cells.
 

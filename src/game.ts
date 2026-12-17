@@ -12,7 +12,7 @@ export interface Rules {
 export const DIRECTIONS: readonly Direction[] = ['up', 'down', 'left', 'right'];
 
 export const DEFAULT_RULES: Rules = {
-  n: 9,
+  n: 10,
   topStageMerges: false,
   spawn: [
     { rank: 1, p: 0.9 },

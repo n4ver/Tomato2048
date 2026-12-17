@@ -24,7 +24,7 @@ it('recommends well under a second on typical boards', () => {
   const boards: Record<string, Board> = {
     sparse: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2],
     realBoard: [7, 6, 3, 2, 3, 4, 2, 1, 1, 2, 0, 0, 0, 0, 0, 0],
-    realBoard2: [7, 9, 8, 6, 5, 4, 2, 1, 1, 2, 1, 2, 0, 0, 0, 0],
+    realBoard2: [7, 10, 8, 6, 5, 4, 2, 1, 1, 2, 1, 2, 0, 0, 0, 0],
     halfFull: [6, 5, 4, 3, 1, 2, 3, 2, 0, 1, 0, 0, 0, 0, 1, 0],
     tight: [6, 5, 4, 3, 1, 2, 3, 2, 2, 1, 4, 1, 0, 0, 1, 0],
     oneEmpty: [6, 5, 4, 3, 1, 2, 3, 2, 2, 1, 4, 1, 3, 5, 1, 0],

@@ -130,7 +130,7 @@ describe('real screenshots with seeded examples', () => {
     expect(read(boards[k]!, seedsFrom[from]!)).toEqual(boards[k]!.ranks.map((r) => (known.has(r) ? r : null)));
   });
 
-  it.each([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])('reports held-out stage %i as uncertain, never as another stage', (heldOut) => {
+  it.each([0, 1, 2, 3, 4, 5, 6, 7, 8, 10])('reports held-out stage %i as uncertain, never as another stage', (heldOut) => {
     const known = seeds.filter((e) => e.rank !== heldOut);
     for (const board of boards) {
       expect(read(board, known)).toEqual(board.ranks.map((r) => (r === heldOut ? null : r)));

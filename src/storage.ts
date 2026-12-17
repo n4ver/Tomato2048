@@ -11,6 +11,7 @@ export const DEFAULT_STAGES: readonly string[] = [
   'Bud',
   'Flower',
   'Green tomato',
+  'Ripening tomato',
   'Ripe tomato',
 ];
 
@@ -25,8 +26,8 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 const KEYS = {
-  stages: 'tomato2048.stages',
-  examples: 'tomato2048.examples',
+  stages: 'tomato2048.v2.stages',
+  examples: 'tomato2048.v2.examples',
   rect: 'tomato2048.boardRect',
   settings: 'tomato2048.settings',
 } as const;
