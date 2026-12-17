@@ -13,6 +13,7 @@ export const DEFAULT_STAGES: readonly string[] = [
   'Green tomato',
   'Ripening tomato',
   'Ripe tomato',
+  'Red tomato'
 ];
 
 export interface Settings {
