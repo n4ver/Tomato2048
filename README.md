@@ -26,10 +26,6 @@ You need Node.js 22 or later.
 
 Use a Chromium browser such as Chrome or Edge. Screen capture needs `getDisplayMedia`.
 
-## Deploy to GitHub Pages
-
-The GitHub Actions workflow builds and deploys the site when changes are pushed to `master`, or when run manually from the Actions tab. In the repository settings, open **Pages** and set the build and deployment source to **GitHub Actions**. The published site will be available at `https://n4ver.github.io/Tomato2048/`.
-
 ## Get recommendations while you play
 
 1. Open the game in one window and this page in a second window.
