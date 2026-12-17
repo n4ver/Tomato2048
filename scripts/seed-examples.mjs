@@ -2,13 +2,15 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { decodePng } from './png.mjs';
 import { extractFeatures, FEATURE_LENGTH } from '../src/features.ts';
 
-const meta = JSON.parse(readFileSync(new URL('../samples/real-board.json', import.meta.url), 'utf8'));
-const img = decodePng(readFileSync(new URL(`../samples/${meta.image}`, import.meta.url)));
-const features = extractFeatures(img, meta.rect);
-const examples = meta.seedCells.map((cell) => ({
-  rank: meta.ranks[cell],
-  features: features[cell].map((v) => Math.round(v * 1e4) / 1e4),
-}));
+const samples = new URL('../samples/', import.meta.url);
+const boards = JSON.parse(readFileSync(new URL('real-boards.json', samples), 'utf8'));
+const examples = boards.flatMap((board) => {
+  const features = extractFeatures(decodePng(readFileSync(new URL(board.image, samples))), board.rect);
+  return board.seedCells.map((cell) => ({
+    rank: board.ranks[cell],
+    features: features[cell].map((v) => Math.round(v * 1e4) / 1e4),
+  }));
+});
 
 const out = new URL('../src/seed-examples.json', import.meta.url);
 writeFileSync(out, JSON.stringify({ featureLength: FEATURE_LENGTH, examples }) + '\n');

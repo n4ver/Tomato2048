@@ -44,6 +44,7 @@ const STAGES = [
   [fill(() => true, CREAM), fill((x, y) => (x / 14) ** 2 + (y / 20) ** 2 <= 1, BEIGE)],
   [fill(() => true, CREAM), box(-3, -4, 3, 22, DARK_GREEN), disc(-10, -8, 9, GREEN), disc(10, -8, 9, GREEN)],
   [fill(() => true, CREAM), triangle(24, GREEN), box(-3, 20, 3, 30, BROWN)],
+  [fill(() => true, CREAM), box(-2, -30, 2, 30, DARK_GREEN), box(-14, -14, 14, -10, GREEN), box(-14, 6, 14, 10, GREEN)],
   [fill(() => true, CREAM), box(-3, -4, 3, 28, DARK_GREEN), disc(0, -14, 12, GREEN), disc(0, -18, 6, YELLOW)],
   [fill(() => true, CREAM), box(-3, 0, 3, 30, DARK_GREEN), disc(0, -8, 22, YELLOW), disc(0, -8, 8, BROWN)],
   [fill(() => true, CREAM), disc(0, 4, 26, GREEN), box(-10, -26, 10, -20, DARK_GREEN)],

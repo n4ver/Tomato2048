@@ -88,52 +88,74 @@ describe('toBoard', () => {
   });
 });
 
-describe('real screenshot with seeded examples', () => {
-  const meta = JSON.parse(readFileSync('samples/real-board.json', 'utf8')) as {
+describe('real screenshots with seeded examples', () => {
+  interface RealBoard {
+    image: string;
     rect: Rect;
     ranks: number[];
     seedCells: number[];
-  };
-  const img = decodePng(readFileSync('samples/real-board.png'));
+  }
+  const boards = (JSON.parse(readFileSync('samples/real-boards.json', 'utf8')) as RealBoard[]).map((board) => ({
+    ...board,
+    img: decodePng(readFileSync(`samples/${board.image}`)),
+  }));
   const seeds = parseExamples(seedJson)!;
+  const seedsFrom = boards.map((board, k) => {
+    const start = boards.slice(0, k).reduce((n, b) => n + b.seedCells.length, 0);
+    return seeds.slice(start, start + board.seedCells.length);
+  });
+  const read = (board: (typeof boards)[number], examples: readonly Example[], rect = board.rect) =>
+    extractFeatures(board.img, rect).map((f) => rankOf(classify(f, examples)));
 
   it('ships seeds that match the current feature extractor', () => {
-    const fresh = extractFeatures(img, meta.rect);
-    expect(seeds.map((e) => e.rank)).toEqual(meta.seedCells.map((c) => meta.ranks[c]));
-    seeds.forEach((example, i) => {
-      const expected = fresh[meta.seedCells[i]!]!;
-      example.features.forEach((v, k) => expect(v).toBeCloseTo(expected[k]!, 3));
+    boards.forEach((board, k) => {
+      const fresh = extractFeatures(board.img, board.rect);
+      expect(seedsFrom[k]!.map((e) => e.rank)).toEqual(board.seedCells.map((c) => board.ranks[c]));
+      seedsFrom[k]!.forEach((example, i) => {
+        const expected = fresh[board.seedCells[i]!]!;
+        example.features.forEach((v, j) => expect(v).toBeCloseTo(expected[j]!, 3));
+      });
     });
   });
 
-  it('classifies all 16 cells, including the 9 it was not seeded with', () => {
-    const cells = extractFeatures(img, meta.rect).map((f) => classify(f, seeds));
-    expect(cells.map(rankOf)).toEqual(meta.ranks);
-  });
-
-  it.each([0, 1, 2, 3, 4, 5, 6])('reports held-out stage %i as uncertain, never as another stage', (heldOut) => {
-    const known = seeds.filter((e) => e.rank !== heldOut);
-    const cells = extractFeatures(img, meta.rect).map((f) => classify(f, known));
-    expect(cells.map(rankOf)).toEqual(meta.ranks.map((r) => (r === heldOut ? null : r)));
+  it.each([0, 1])('reads every cell of board %i, including the repeats it was not seeded with', (k) => {
+    expect(read(boards[k]!, seeds)).toEqual(boards[k]!.ranks);
   });
 
   it.each([
-    [1, { x: 6, y: -5, w: 10, h: -4 }],
-    [0.6, { x: -7, y: 8, w: -12, h: 9 }],
-    [0.6, { x: 12, y: 12, w: 0, h: 0 }],
-  ])('snaps a hand-drawn rect on a %fx frame and classifies every cell', (scale, jitter) => {
-    const frame = scale === 1 ? img : downscale(img, scale);
+    [0, 1],
+    [1, 0],
+  ])('reads board %i from board %i seeds alone: shared stages right, missing stages uncertain', (k, from) => {
+    const known = new Set(seedsFrom[from]!.map((e) => e.rank));
+    expect(read(boards[k]!, seedsFrom[from]!)).toEqual(boards[k]!.ranks.map((r) => (known.has(r) ? r : null)));
+  });
+
+  it.each([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])('reports held-out stage %i as uncertain, never as another stage', (heldOut) => {
+    const known = seeds.filter((e) => e.rank !== heldOut);
+    for (const board of boards) {
+      expect(read(board, known)).toEqual(board.ranks.map((r) => (r === heldOut ? null : r)));
+    }
+  });
+
+  it.each([
+    [0, 1, { x: 6, y: -5, w: 10, h: -4 }],
+    [0, 0.6, { x: -7, y: 8, w: -12, h: 9 }],
+    [1, 0.6, { x: 12, y: 12, w: 0, h: 0 }],
+    [1, 1, { x: -9, y: 7, w: 14, h: 6 }],
+  ])('snaps a hand-drawn rect on board %i at %fx and reads every cell', (k, scale, jitter) => {
+    const board = boards[k]!;
+    const frame = scale === 1 ? board.img : downscale(board.img, scale);
     const drawn: Rect = {
-      x: meta.rect.x * scale + jitter.x,
-      y: meta.rect.y * scale + jitter.y,
-      w: meta.rect.w * scale + jitter.w,
-      h: meta.rect.h * scale + jitter.h,
+      x: board.rect.x * scale + jitter.x,
+      y: board.rect.y * scale + jitter.y,
+      w: board.rect.w * scale + jitter.w,
+      h: board.rect.h * scale + jitter.h,
     };
     const unsnapped = extractFeatures(frame, drawn).map((f) => classify(f, seeds));
-    expect(unsnapped.filter((c, i) => c.kind === 'confident' && c.rank !== meta.ranks[i])).toEqual([]);
+    expect(unsnapped.filter((c, i) => c.kind === 'confident' && c.rank !== board.ranks[i])).toEqual([]);
 
-    const cells = extractFeatures(frame, snapRect(frame, drawn, seeds)).map((f) => classify(f, seeds));
-    expect(cells.map(rankOf)).toEqual(meta.ranks);
+    const cells = extractFeatures(frame, snapRect(frame, drawn, seeds)).map((f) => rankOf(classify(f, seeds)));
+    expect(cells).toEqual(board.ranks);
   });
 });
 
