@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { decodePng, type RgbaImage } from '../scripts/png.mjs';
 import { snapRect } from '../src/align';
 import { classify, toBoard, type CellRecognition, type Example } from '../src/classify';
-import { extractFeatures, type ImageLike, type Rect } from '../src/features';
+import { CROP_FRACTION, extractFeatures, type ImageLike, type Rect } from '../src/features';
 import seedJson from '../src/seed-examples.json';
 import { parseExamples } from '../src/storage';
 
@@ -156,6 +156,60 @@ describe('real screenshots with seeded examples', () => {
 
     const cells = extractFeatures(frame, snapRect(frame, drawn, seeds)).map((f) => rankOf(classify(f, seeds)));
     expect(cells).toEqual(board.ranks);
+  });
+
+  describe('seed piles and seeds away from the cell they were labelled on', () => {
+    const PILE = 1;
+    const SEED = 2;
+    const spawnCells = (ranks: readonly number[]) => ranks.flatMap((r, i) => (r === PILE || r === SEED ? [i] : []));
+
+    it('reads board B piles and seeds under a box off by 8% of a cell, from one of each labelled on board A', () => {
+      const [a, b] = boards;
+      const fromA = extractFeatures(a!.img, a!.rect);
+      const labels: Example[] = [
+        { rank: PILE, features: fromA[8]! },
+        { rank: SEED, features: fromA[9]! },
+      ];
+      const cell = b!.rect.w / 4;
+      for (const [dx, dy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) {
+        const rect = { ...b!.rect, x: b!.rect.x + 0.08 * dx * cell, y: b!.rect.y + 0.08 * dy * cell };
+        const features = extractFeatures(b!.img, rect);
+        const cells = spawnCells(b!.ranks);
+        expect(cells.map((i) => rankOf(classify(features[i]!, labels)))).toEqual(cells.map((i) => b!.ranks[i]));
+      }
+    });
+
+    describe('in the thumbnails of a live capture whose icons sit higher in row 1 and lower in row 4', () => {
+      const thumbs = JSON.parse(readFileSync('samples/app-thumbnails.json', 'utf8')) as {
+        image: string;
+        size: number;
+        xs: number[];
+        ys: number[];
+        ranks: number[];
+      };
+      const img = decodePng(readFileSync(`samples/${thumbs.image}`));
+      const cellPx = thumbs.size / CROP_FRACTION;
+      // Each thumbnail is one cell crop, so read it as cell 0 of a board placed around it.
+      const features = thumbs.ranks.map(
+        (_, i) =>
+          extractFeatures(img, {
+            x: thumbs.xs[i % 4]! - (cellPx - thumbs.size) / 2,
+            y: thumbs.ys[Math.floor(i / 4)]! - (cellPx - thumbs.size) / 2,
+            w: 4 * cellPx,
+            h: 4 * cellPx,
+          })[0]!,
+      );
+      const cells = spawnCells(thumbs.ranks);
+
+      it('reads every seed pile and seed from the shipped seeds', () => {
+        expect(cells.map((i) => rankOf(classify(features[i]!, seeds)))).toEqual(cells.map((i) => thumbs.ranks[i]));
+      });
+
+      it('never reads the seed at row 4 column 2 as a seed pile, even with this capture\'s piles labelled', () => {
+        const labelled = [...seeds, { rank: PILE, features: features[2]! }, { rank: PILE, features: features[12]! }];
+        expect(rankOf(classify(features[13]!, labelled))).not.toBe(PILE);
+      });
+    });
   });
 
   describe('a capture whose board box is 6.4% short and 0.1 cell low (measured from a live misread)', () => {
