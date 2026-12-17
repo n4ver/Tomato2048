@@ -23,19 +23,22 @@ function timeIt(fn: () => void, runs: number): { medianMs: string; maxMs: string
 it('recommends well under a second on typical boards', () => {
   const boards: Record<string, Board> = {
     sparse: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2],
-    realBoard: [6, 5, 3, 2, 3, 4, 2, 1, 1, 2, 0, 0, 0, 0, 0, 0],
+    realBoard: [7, 6, 3, 2, 3, 4, 2, 1, 1, 2, 0, 0, 0, 0, 0, 0],
+    realBoard2: [7, 9, 8, 6, 5, 4, 2, 1, 1, 2, 1, 2, 0, 0, 0, 0],
     halfFull: [6, 5, 4, 3, 1, 2, 3, 2, 0, 1, 0, 0, 0, 0, 1, 0],
     tight: [6, 5, 4, 3, 1, 2, 3, 2, 2, 1, 4, 1, 0, 0, 1, 0],
     oneEmpty: [6, 5, 4, 3, 1, 2, 3, 2, 2, 1, 4, 1, 3, 5, 1, 0],
+    mergesOpenSpace: [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 0, 0, 0, 0],
+    worstOfRandomSweep: [1, 4, 4, 0, 0, 6, 5, 1, 1, 5, 3, 0, 1, 4, 4, 5],
   };
   const rows = Object.entries(boards).map(([name, board]) => ({
     name,
-    depth: adaptiveDepth(board),
+    depth: adaptiveDepth(board, DEFAULT_RULES),
     ...timeIt(() => expect(expectimax(board, { rules: DEFAULT_RULES }).best).not.toBeNull(), RUNS),
   }));
   console.table(rows);
   for (const row of rows) expect(Number(row.maxMs)).toBeLessThan(1000);
-});
+}, 30_000);
 
 it('processes a captured frame in a few milliseconds', () => {
   const img = decodePng(readFileSync('samples/real-board.png'));

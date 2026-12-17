@@ -18,14 +18,20 @@ export const PROB_CUTOFF = 1e-4;
 export const GAME_OVER_SCORE = -1000;
 const WEIGHTS = { empty: 2.7, monotonic: 1, smooth: 0.1, corner: 1 };
 
-export function adaptiveDepth(board: Board): number {
-  return emptyCells(board).length > 5 ? 3 : 4;
+export function adaptiveDepth(board: Board, rules: Rules): number {
+  const roomiest = Math.max(
+    0,
+    ...DIRECTIONS.map((dir) => slide(board, dir, rules))
+      .filter((next) => next.moved)
+      .map((next) => emptyCells(next.board).length),
+  );
+  return roomiest > 5 ? 3 : 4;
 }
 
 export function expectimax(board: Board, opts: SolverOptions): Recommendation {
   const { rules } = opts;
   const cutoff = opts.probCutoff ?? PROB_CUTOFF;
-  const depth = opts.depth ?? adaptiveDepth(board);
+  const depth = opts.depth ?? adaptiveDepth(board, rules);
 
   const maxNode = (b: Board, d: number, prob: number): number => {
     if (d === 0) return heuristic(b);

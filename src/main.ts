@@ -144,8 +144,15 @@ function useSource(next: Source) {
   ui.live.hidden = next.kind !== 'capture';
   ui.boardPanel.hidden = true;
   ui.resultPanel.hidden = true;
-  if (boardRect) startWatching();
-  else enterSelection();
+  if (!boardRect) {
+    enterSelection();
+    return;
+  }
+  const size = sourceSize(next);
+  const { image } = grab(next, { x: 0, y: 0, w: size.width, h: size.height });
+  boardRect = toUnit(snapRect(image, toPixels(boardRect, size), usableExamples()), size);
+  saveRect(boardRect);
+  startWatching();
 }
 
 function releaseSource() {
@@ -271,7 +278,7 @@ function recommend() {
   lastBoard = result.board;
   const started = performance.now();
   const recommendation = expectimax(result.board, { rules: rules() });
-  renderResult(recommendation, adaptiveDepth(result.board), performance.now() - started);
+  renderResult(recommendation, adaptiveDepth(result.board, rules()), performance.now() - started);
 }
 
 function renderBoard() {
