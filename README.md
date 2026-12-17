@@ -1,6 +1,6 @@
 # Tomato 2048 helper
 
-A browser page that watches the tomato lifecycle board game (<https://gf2-h5.haoplay.com/elmo-patch-up/global/start>) and recommends your next slide.
+A browser page that watches the Girls Frontline 2: Exilium Elmo Patch Up board game (<https://gf2-h5.haoplay.com/elmo-patch-up/global/start>) and recommends your next slide.
 
 The page reads the 4x4 board from a screen share or a screenshot file. It recognizes each icon by comparing the cell to labeled example images. Then it runs an Expectimax search and shows the best direction.
 
