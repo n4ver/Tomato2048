@@ -42,6 +42,10 @@ Keep the page visible in its own window. Browsers slow down timers in hidden tab
 
 If the game window moves or changes size, click **Reselect board**.
 
+The status line shows the frame size and the board size in pixels. If the frame size changes after you align the board, the status line says so. The board box is stored as a fraction of the frame, so a resized frame stretches the box off the tiles. Click **Reselect board** when you see this message.
+
+If the page reads a cell wrong with a confident stage, click **Save debug snapshot**. The page downloads one JSON file with the current frame, the board box, the cell readings, and your examples. Send that file with your bug report.
+
 ### Analyze a single screenshot
 
 1. Click **Upload screenshot**.
