@@ -59,6 +59,7 @@ const ui = {
   exampleCount: byId<HTMLSpanElement>('example-count'),
   clearExamples: byId<HTMLButtonElement>('clear-examples'),
   restoreExamples: byId<HTMLButtonElement>('restore-examples'),
+  saveDebug: byId<HTMLButtonElement>('save-debug'),
 };
 
 type Source =
@@ -75,6 +76,7 @@ interface Snapshot {
 
 let source: Source | null = null;
 let boardRect = loadRect();
+let alignedSize: { width: number; height: number } | null = null;
 let selection: { frame: ImageData; rect: Rect | null } | null = null;
 let watch: WatchState = IDLE;
 let timer: number | undefined;
@@ -140,6 +142,7 @@ function useSource(next: Source) {
   snapshot = null;
   lastBoard = null;
   ui.reselect.disabled = false;
+  ui.saveDebug.disabled = false;
   ui.stopCapture.hidden = next.kind !== 'capture';
   ui.live.hidden = next.kind !== 'capture';
   ui.boardPanel.hidden = true;
@@ -151,6 +154,7 @@ function useSource(next: Source) {
   const size = sourceSize(next);
   const { image } = grab(next, { x: 0, y: 0, w: size.width, h: size.height });
   boardRect = toUnit(snapRect(image, toPixels(boardRect, size), usableExamples()), size);
+  alignedSize = size;
   saveRect(boardRect);
   startWatching();
 }
@@ -191,6 +195,7 @@ function stopCapture() {
   ui.stopCapture.hidden = true;
   ui.live.hidden = true;
   ui.reselect.disabled = true;
+  ui.saveDebug.disabled = true;
   ui.status.textContent = 'Capture stopped.';
 }
 
@@ -226,12 +231,19 @@ function sample() {
   const size = sourceSize(source);
   if (size.width === 0) return;
   const started = performance.now();
-  const { canvas, image, rect } = grab(source, toPixels(boardRect, size));
+  const pixels = toPixels(boardRect, size);
+  const { canvas, image, rect } = grab(source, pixels);
   const frame = extractFeatures(image, rect);
   watch = watchStep(watch, { type: 'frame', frame });
   const frameMs = performance.now() - started;
   if (watch.kind === 'settled') onSettled(canvas, rect, frame);
-  ui.status.textContent = `${WATCH_LABELS[watch.kind]}. Frame processing ${frameMs.toFixed(1)} ms.`;
+  const resized =
+    alignedSize && (alignedSize.width !== size.width || alignedSize.height !== size.height)
+      ? ` The frame changed size from ${alignedSize.width}×${alignedSize.height} since the board was aligned, so the board box may be off. Click Reselect board.`
+      : '';
+  ui.status.textContent =
+    `${WATCH_LABELS[watch.kind]}. Frame ${size.width}×${size.height}, board ${Math.round(pixels.w)}×${Math.round(pixels.h)} px. ` +
+    `Frame processing ${frameMs.toFixed(1)} ms.${resized}`;
 }
 
 function onSettled(region: HTMLCanvasElement, rect: Rect, features: Frame) {
@@ -430,7 +442,8 @@ for (const [key, input] of ui.rectInputs) {
 
 ui.useBoard.addEventListener('click', () => {
   if (!source || !selection?.rect) return;
-  boardRect = toUnit(selection.rect, sourceSize(source));
+  alignedSize = sourceSize(source);
+  boardRect = toUnit(selection.rect, alignedSize);
   saveRect(boardRect);
   selection = null;
   snapshot = null;
@@ -441,6 +454,31 @@ ui.useBoard.addEventListener('click', () => {
 ui.startCapture.addEventListener('click', () => void startCapture());
 ui.stopCapture.addEventListener('click', stopCapture);
 ui.reselect.addEventListener('click', enterSelection);
+ui.saveDebug.addEventListener('click', saveDebugSnapshot);
+
+function saveDebugSnapshot() {
+  if (!source) return;
+  const size = sourceSize(source);
+  const { canvas } = grab(source, { x: 0, y: 0, w: size.width, h: size.height });
+  const report = {
+    savedAt: new Date().toISOString(),
+    frameSize: size,
+    alignedSize,
+    boardRectUnit: boardRect,
+    boardRectPx: boardRect && toPixels(boardRect, size),
+    stages,
+    settings,
+    cells: snapshot?.cells ?? null,
+    examples,
+    framePng: canvas.toDataURL('image/png'),
+  };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(report)], { type: 'application/json' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `tomato2048-debug-${report.savedAt.replace(/[:.]/g, '-')}.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 ui.file.addEventListener('change', () => {
   const file = ui.file.files?.[0];
   if (file) loadFile(file);

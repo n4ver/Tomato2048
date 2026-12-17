@@ -157,6 +157,31 @@ describe('real screenshots with seeded examples', () => {
     const cells = extractFeatures(frame, snapRect(frame, drawn, seeds)).map((f) => rankOf(classify(f, seeds)));
     expect(cells).toEqual(board.ranks);
   });
+
+  describe('a capture whose board box is 6.4% short and 0.1 cell low (measured from a live misread)', () => {
+    const misdrawn = (rect: Rect): Rect => {
+      const cell = rect.h / 4;
+      return { x: rect.x, y: rect.y + 0.103 * cell, w: rect.w, h: rect.h * 0.936 };
+    };
+
+    it.each([0, 1])('snaps board %i back and reads every cell', (k) => {
+      const board = boards[k]!;
+      const snapped = snapRect(board.img, misdrawn(board.rect), seeds);
+      expect(read(board, seeds, snapped)).toEqual(board.ranks);
+    });
+
+    it.each([0, 1])('never reads a cell of board %i wrong-confidently from labels taken on the misdrawn box', (k) => {
+      const board = boards[k]!;
+      const features = extractFeatures(board.img, misdrawn(board.rect));
+      const firstOfEachRank = new Map<number, number>();
+      board.ranks.forEach((rank, cell) => firstOfEachRank.has(rank) || firstOfEachRank.set(rank, cell));
+      const labelled: Example[] = [...firstOfEachRank].map(([rank, cell]) => ({ rank, features: features[cell]! }));
+      const wrong = features
+        .map((f, cell) => ({ cell, read: classify(f, labelled), truth: board.ranks[cell] }))
+        .filter(({ read, truth }) => read.kind === 'confident' && read.rank !== truth);
+      expect(wrong).toEqual([]);
+    });
+  });
 });
 
 function downscale(img: RgbaImage, s: number): ImageLike {
