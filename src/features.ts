@@ -43,6 +43,38 @@ export function distance(a: Features, b: Features): number {
   return Math.sqrt(sum / a.length);
 }
 
+// Icons shift inside the crop when the board box is off by a few pixels, and by a different amount per row
+// when its size is off. Recognition compares crops at their best alignment, up to this many bins each way.
+export const MAX_SHIFT = 3;
+
+// Nearest shifts first, so a good alignment sets the bound that cuts the others short.
+const SHIFTS = Array.from({ length: (2 * MAX_SHIFT + 1) ** 2 }, (_, i) => ({
+  dx: (i % (2 * MAX_SHIFT + 1)) - MAX_SHIFT,
+  dy: Math.floor(i / (2 * MAX_SHIFT + 1)) - MAX_SHIFT,
+})).sort((p, q) => Math.abs(p.dx) + Math.abs(p.dy) - (Math.abs(q.dx) + Math.abs(q.dy)));
+
+export function alignedDistance(a: Features, b: Features): number {
+  let best = Infinity;
+  for (const { dx, dy } of SHIFTS) {
+    const x0 = Math.max(0, -dx);
+    const y0 = Math.max(0, -dy);
+    const y1 = Math.min(GRID, GRID - dy);
+    const span = (Math.min(GRID, GRID - dx) - x0) * 3;
+    const limit = best * span * (y1 - y0);
+    let sum = 0;
+    for (let y = y0; y < y1 && sum < limit; y++) {
+      const i = (y * GRID + x0) * 3;
+      const j = ((y + dy) * GRID + x0 + dx) * 3;
+      for (let k = 0; k < span; k++) {
+        const d = a[i + k]! - b[j + k]!;
+        sum += d * d;
+      }
+    }
+    if (sum < limit) best = sum / (span * (y1 - y0));
+  }
+  return Math.sqrt(best);
+}
+
 function cropFeatures(img: ImageLike, crop: Rect): Features {
   const cols = binWeights(crop.x, crop.w, img.width);
   const rows = binWeights(crop.y, crop.h, img.height);

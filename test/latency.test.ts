@@ -1,9 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { decodePng } from '../scripts/png.mjs';
+import { classify } from '../src/classify';
 import { extractFeatures, type ImageLike } from '../src/features';
 import { DEFAULT_RULES, type Board } from '../src/game';
+import seedJson from '../src/seed-examples.json';
 import { adaptiveDepth, expectimax } from '../src/solver';
+import { parseExamples } from '../src/storage';
 import { IDLE, watchStep } from '../src/watch';
 
 const RUNS = 7;
@@ -66,4 +69,17 @@ it('processes a captured frame in a few milliseconds', () => {
   });
   console.table(rows);
   for (const row of rows) expect(Number(row.maxMs)).toBeLessThan(50);
+});
+
+it('reads all 16 cells against about 60 examples well under 50 ms', () => {
+  const a = decodePng(readFileSync('samples/real-board.png'));
+  const b = decodePng(readFileSync('samples/real-board-2.png'));
+  const labelled = [-6, 0, 6].flatMap((dx) =>
+    extractFeatures(a, { x: 92 + dx, y: 246, w: 417, h: 417 }).map((features, i) => ({ rank: i, features })),
+  );
+  const examples = [...parseExamples(seedJson)!, ...labelled];
+  const frame = extractFeatures(b, { x: 95, y: 215, w: 417, h: 417 });
+  const row = { examples: examples.length, ...timeIt(() => frame.forEach((f) => classify(f, examples)), 15) };
+  console.table([row]);
+  expect(Number(row.maxMs)).toBeLessThan(50);
 });

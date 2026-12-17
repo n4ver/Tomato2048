@@ -1,4 +1,4 @@
-import { distance, type Features } from './features.ts';
+import { alignedDistance, type Features } from './features.ts';
 import type { Board, Rank } from './game';
 
 export interface Example {
@@ -16,13 +16,14 @@ export type CellRecognition =
   | { readonly kind: 'uncertain'; readonly best: Match | null; readonly runnerUp: Match | null }
   | { readonly kind: 'confirmed'; readonly rank: Rank };
 
-export const MAX_DISTANCE = 0.06;
-export const MIN_MARGIN = 0.03;
+// Tuned with `npm run eval` for zero wrong-confident reads.
+export const MAX_DISTANCE = 0.08;
+export const MIN_MARGIN = 0.0125;
 
 function nearestByClass(features: Features, examples: readonly Example[]): Match[] {
   const nearest = new Map<Rank, number>();
   for (const example of examples) {
-    const d = distance(features, example.features);
+    const d = alignedDistance(features, example.features);
     if (d < (nearest.get(example.rank) ?? Infinity)) nearest.set(example.rank, d);
   }
   return [...nearest].map(([rank, d]) => ({ rank, distance: d })).sort((a, b) => a.distance - b.distance);
