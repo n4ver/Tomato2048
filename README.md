@@ -86,7 +86,7 @@ Open **Stages and rules** at the bottom of the page.
 | Clear examples | | Deletes all saved examples, so every cell starts as uncertain. |
 | Restore seeded examples | | Replaces your examples with the examples from the two bundled screenshots. |
 
-The default stage order comes from the icons in two screenshots. The game has not confirmed it. Examples are stored by rank, so after you reorder stages, click **Restore seeded examples** or relabel the cells. If a merge in the game gives a different stage than this list predicts, edit the list. Keep **Seed pile** and **Seed** first and second, because those are the two tiles that spawn.
+The default stage order comes from the icons in two screenshots. The game has not confirmed it. Examples, including the bundled ones, are stored by stage position. After you reorder stages, click **Clear examples** and label each stage again. If a merge in the game gives a different stage than this list predicts, edit the list. Keep **Seed pile** and **Seed** first and second, because those are the two tiles that spawn.
 
 ## How the recommendation works
 
