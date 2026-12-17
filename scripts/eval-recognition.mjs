@@ -144,17 +144,19 @@ function nearestByClass(dist, f, examples) {
   return [...nearest].map(([rank, d]) => ({ rank, d })).sort((a, b) => a.d - b.d);
 }
 
-// Calls `visit(task, cond, truth, features, examples)` for every read of both tasks.
+// Calls `visit(task, cond, truth, features, examples, target)` for every read, where target names the read board.
 function eachRead(visit) {
   for (const { cond, read } of instances) {
     for (const { board, features } of read) {
       features.forEach((f, cell) => {
         if (cond.name === 'exact' && board.seeded.has(cell)) return;
-        visit('first board', cond.name, board.ranks[cell], f, seeds);
+        visit('first board', cond.name, board.ranks[cell], f, seeds, board.name);
       });
       features.forEach((f, cell) => {
         const truth = board.ranks[cell];
-        if (seeds.some((e) => e.rank === truth)) visit('held out', cond.name, truth, f, seeds.filter((e) => e.rank !== truth));
+        if (seeds.some((e) => e.rank === truth)) {
+          visit('held out', cond.name, truth, f, seeds.filter((e) => e.rank !== truth), board.name);
+        }
       });
     }
     const spawnCells = read.flatMap(({ board, features }) =>
@@ -175,7 +177,7 @@ function eachRead(visit) {
     for (const { from, examples } of labelSets) {
       for (const target of spawnCells) {
         if (from?.includes(target)) continue;
-        visit('spawn', cond.name, target.board.ranks[target.cell], target.f, examples);
+        visit('spawn', cond.name, target.board.ranks[target.cell], target.f, examples, target.board.name);
       }
     }
   }
@@ -198,22 +200,30 @@ const outcomeOf = (ranked, truth, t, m) => {
 };
 
 // Pick the thresholds with zero wrong-confident reads anywhere that keep the most pile and seed reads
-// confident-correct, then the most reads of any stage. Ties go to the smallest distance and widest margin.
+// confident-correct. On that plateau take the widest margin, then the middle of the distance range,
+// so the distance limit sits as far from the nearest wrong read as from the farthest needed right one.
 function tune(reads) {
-  let best = null;
+  const plateau = [];
+  let top = -1;
   for (let t = 0.01; t <= 0.2001; t += 0.0025) {
-    for (let m = 0.1; m >= -1e-9; m -= 0.0025) {
+    for (let m = 0; m <= 0.1001; m += 0.0025) {
       let wrong = 0;
       let score = 0;
       for (const r of reads) {
         const o = outcomeOf(r.ranked, r.truth, t, m);
         if (o === 'wc') wrong++;
-        else if (o === 'cc') score += r.truth === PILE || r.truth === SEED ? 1000 : 1;
+        else if (o === 'cc' && (r.truth === PILE || r.truth === SEED)) score++;
       }
-      if (wrong === 0 && (!best || score > best.score)) best = { t, m, score };
+      if (wrong > 0 || score < top) continue;
+      if (score > top) plateau.length = 0;
+      top = score;
+      plateau.push({ t, m });
     }
   }
-  return best;
+  if (plateau.length === 0) return null;
+  const m = Math.max(...plateau.map((p) => p.m));
+  const ts = plateau.filter((p) => p.m === m).map((p) => p.t);
+  return { t: (Math.min(...ts) + Math.max(...ts)) / 2, m };
 }
 
 const fmt = ([cc, unc, wc]) => `${cc} / ${unc} / ${wc}`;
@@ -225,6 +235,40 @@ const addRows = (variant, thresholds, table) => {
   }
 };
 
+// How far the tuned thresholds sit from the first wrong-confident read: raise the distance limit to
+// `wrong at distance`, or lower the margin to `wrong at margin`, and a wrong read turns confident.
+function headroom(reads, { t, m }) {
+  let wrongAtDistance = Infinity;
+  let wrongAtMargin = -Infinity;
+  for (const { ranked, truth } of reads) {
+    const [best, runnerUp] = ranked;
+    if (!best || best.rank === truth) continue;
+    const margin = runnerUp ? runnerUp.d - best.d : Infinity;
+    if (margin >= m) wrongAtDistance = Math.min(wrongAtDistance, best.d);
+    if (best.d <= t) wrongAtMargin = Math.max(wrongAtMargin, margin);
+  }
+  return {
+    thresholds: `${t.toFixed(4)} / ${m.toFixed(4)}`,
+    'wrong at distance': wrongAtDistance.toFixed(4),
+    'wrong at margin': wrongAtMargin === -Infinity ? 'none' : wrongAtMargin.toFixed(4),
+  };
+}
+
+// Tune on the reads of two boards, then count wrong-confident and pile/seed confident-correct on the third.
+function leaveOneOut(reads) {
+  const out = {};
+  for (const name of boards.map((b) => b.name)) {
+    const held = reads.filter((r) => r.target === name);
+    const best = tune(reads.filter((r) => r.target !== name));
+    const outcomes = held.map((r) => ({ r, o: best ? outcomeOf(r.ranked, r.truth, best.t, best.m) : 'unc' }));
+    const wrong = outcomes.filter(({ o }) => o === 'wc').length;
+    const spawns = outcomes.filter(({ r }) => r.truth === PILE || r.truth === SEED);
+    out[`held-out ${name}: wc, pile+seed cc`] = `${wrong}, ${spawns.filter(({ o }) => o === 'cc').length}/${spawns.length}`;
+  }
+  return out;
+}
+
+const checks = [];
 const shipped = {};
 eachRead((task, cond, truth, f, examples) => {
   const c = classify(f, examples);
@@ -234,11 +278,14 @@ addRows('shipped classify()', `${MAX_DISTANCE} / ${MIN_MARGIN}`, shipped);
 
 for (const v of VARIANTS) {
   const reads = [];
-  eachRead((task, cond, truth, f, examples) => reads.push({ task, cond, truth, ranked: nearestByClass(v.dist, f, examples) }));
+  eachRead((task, cond, truth, f, examples, target) =>
+    reads.push({ task, cond, truth, target, ranked: nearestByClass(v.dist, f, examples) }),
+  );
   const best = tune(reads);
   const table = {};
   for (const r of reads) tally(table, r.task, r.cond, r.truth, best ? outcomeOf(r.ranked, r.truth, best.t, best.m) : 'unc');
   addRows(v.name, best ? `${best.t.toFixed(4)} / ${best.m.toFixed(4)}` : 'none safe', table);
+  if (best) checks.push({ variant: v.name, ...headroom(reads, best), ...leaveOneOut(reads) });
 }
 
 console.log('Counts are confident-correct / uncertain / wrong-confident. Thresholds are max distance / min margin.');
@@ -247,3 +294,5 @@ for (const task of ['first board', 'held out', 'spawn']) {
   console.log(`\nTask: ${task}`);
   console.table(rows.filter((r) => r.task === task).map(({ task: _, ...r }) => r));
 }
+console.log('\nThreshold headroom, and wrong-confident reads on a board left out of tuning');
+console.table(checks);
